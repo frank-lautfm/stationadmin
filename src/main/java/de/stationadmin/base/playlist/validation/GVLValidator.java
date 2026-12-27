@@ -4,9 +4,12 @@
 package de.stationadmin.base.playlist.validation;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 import de.stationadmin.base.playlist.Playlist;
 import de.stationadmin.base.playlist.Playlist.Entry;
@@ -29,6 +32,18 @@ import de.stationadmin.base.track.BasicTrack;
  */
 public class GVLValidator implements PlaylistValidator {
 
+  /** Separators between artists, besides "feat". Word separators must be delimited by whitespace/brackets. */
+  private static final Pattern ARTIST_SEPARATOR = Pattern
+      .compile("(?<=[\\s(\\[])(?:feat\\.|feat|ft\\.|ft|featuring|vs\\.|vs|x)(?=[\\s)\\]]|$)|[,&]", Pattern.CASE_INSENSITIVE);
+
+  private static final int MAX_IN_ROW = 3;
+  private static final int MAX_IN_10_TRACKS = 4;
+  private static final int TRACK_WINDOW = 10;
+  private static final int MAX_IN_3_HOURS = 6;
+  private static final int THREE_HOURS = 3 * 60 * 60;
+  /** Moderation tracks longer than this (seconds) interrupt an artist row. */
+  private static final int MODERATION_BREAK_SECONDS = 60;
+
   /**
    * @see de.stationadmin.base.playlist.validation.PlaylistValidator#validate(de.stationadmin.base.playlist.Playlist,
    *      java.util.List)
@@ -39,140 +54,137 @@ public class GVLValidator implements PlaylistValidator {
   }
 
   public boolean validate(Playlist playlist, List<Entry> violations, boolean checkRollover) {
-    if(playlist.isShuffle()) {
+    if (playlist.isShuffle()) {
       return true;
     }
-    Map<String, List<TitleEntry>> artistTitleMap = this.buildArtistTitleMap(playlist);
-    List<TitleEntry> titleViolationEntries;
-    if(playlist.isShuffle()) {
-      titleViolationEntries = this.checkNumTitles(artistTitleMap, playlist.getLength());
-    }
-    else {
-      titleViolationEntries = this.checkDistance(artistTitleMap, playlist.getLength(), checkRollover);
-    }
-
-    for (TitleEntry titleEnty : titleViolationEntries) {
-      violations.add(titleEnty.getEntry());
-    }
-
-    return titleViolationEntries.size() == 0;
-  }
-
-  private List<TitleEntry> checkNumTitles(Map<String, List<TitleEntry>> artistTitleMap, int totalLength) {
-    ArrayList<TitleEntry> entries = new ArrayList<TitleEntry>();
-    int hours = totalLength / (60 * 60);
-    for(java.util.Map.Entry<String, List<TitleEntry>> entry : artistTitleMap.entrySet()) {
-      if(entry.getValue().size() > 3 &&  entry.getValue().size() > hours) {
-        entries.addAll(entry.getValue());
+    List<Item> items = this.buildItems(playlist, checkRollover ? 2 : 1);
+    Map<String, List<Item>> byArtist = new LinkedHashMap<String, List<Item>>();
+    for (Item item : items) {
+      for (String artist : item.artists) {
+        List<Item> list = byArtist.get(artist);
+        if (list == null) {
+          list = new ArrayList<Item>();
+          byArtist.put(artist, list);
+        }
+        list.add(item);
       }
     }
-    return entries;
+
+    Set<Entry> violating = new LinkedHashSet<Entry>();
+    for (List<Item> list : byArtist.values()) {
+      this.check(list, violating);
+    }
+    violations.addAll(violating);
+    return violating.isEmpty();
   }
 
-  private List<TitleEntry> checkDistance(Map<String, List<TitleEntry>> artistTitleMap, int totalLength, boolean checkRollover) {
-    ArrayList<TitleEntry> entries = new ArrayList<TitleEntry>();
-    for (List<TitleEntry> list : artistTitleMap.values()) {
-      if (isViolation(list, totalLength, checkRollover)) {
-        entries.addAll(list);
-      }
-    }
-    return entries;
-  }
-
-  private boolean isViolation(List<TitleEntry> entriesOfArtist, int totalLength, boolean checkRollover) {
-    if (entriesOfArtist.size() < 4) {
-      // always ok
-      return false;
-    }
-    if (checkRollover) {
-      // append first entry to the end of list
-      entriesOfArtist = new ArrayList<TitleEntry>(entriesOfArtist);
-      TitleEntry first = entriesOfArtist.get(0);
-      entriesOfArtist.add(new TitleEntry(first.getPlaylist(), first.getEntry(), totalLength + first.getStartTime()));
-    }
-
-    int sequenceCnt = 1;
-    for (int i = 1; i < entriesOfArtist.size(); i++) {
-      TitleEntry e2 = entriesOfArtist.get(i);
-      if (i >= 4) {
-        TitleEntry e1 = entriesOfArtist.get(i - 4);
-        if (e2.getStartTime() - e1.getStartTime() < 60 * 180) {
-          // 4 titles of one artist within 180 minutes
-          return true;
+  private void check(List<Item> list, Set<Entry> violating) {
+    int runStart = 0;
+    for (int i = 0; i < list.size(); i++) {
+      Item cur = list.get(i);
+      if (i > 0) {
+        Item prev = list.get(i - 1);
+        if (prev.segment != cur.segment || cur.seq != prev.seq + 1) {
+          runStart = i;
         }
       }
-      TitleEntry e1 = entriesOfArtist.get(i - 1);
-      if (e1.getStartTime() + e1.getTitle().getLength() == e2.getStartTime()) {
-        sequenceCnt++;
-      } else {
-        sequenceCnt = 1;
+      if (i - runStart + 1 > MAX_IN_ROW) {
+        flag(list, runStart, i, violating);
       }
-      if (sequenceCnt == 4) {
-        // more than 3 titles of an artist in a row
-        return true;
+      int n10 = MAX_IN_10_TRACKS;
+      if (i >= n10 && cur.seq - list.get(i - n10).seq < TRACK_WINDOW) {
+        // more than 4 tracks within 10 tracks
+        flag(list, i - n10, i, violating);
+      }
+      int n3h = MAX_IN_3_HOURS;
+      if (i >= n3h && cur.start - list.get(i - n3h).start < THREE_HOURS) {
+        // more than 6 tracks within 3 hours
+        flag(list, i - n3h, i, violating);
       }
     }
-
-    return false;
   }
 
-  private Map<String, List<TitleEntry>> buildArtistTitleMap(Playlist... playlists) {
-    Map<String, List<TitleEntry>> map = new HashMap<String, List<TitleEntry>>();
+  private void flag(List<Item> list, int from, int to, Set<Entry> violating) {
+    for (int i = from; i <= to; i++) {
+      violating.add(list.get(i).entry);
+    }
+  }
 
-    int startTime = 0;
-    for (Playlist playlist : playlists) {
+  private List<Item> buildItems(Playlist playlist, int passes) {
+    List<Item> items = new ArrayList<Item>();
+    int time = 0;
+    int segment = 0;
+    int seq = 0;
+    for (int pass = 0; pass < passes; pass++) {
       for (Entry entry : playlist.getEntries()) {
-        TitleEntry titleEntry = new TitleEntry(playlist, entry, startTime);
-        if (titleEntry.getTitle() != null && titleEntry.getTitle().getType() == 1 && titleEntry.getTitle().getArtist() != null) {
-          String artist = titleEntry.getTitle().getArtist().toLowerCase().trim();
-          int featPos = artist.indexOf(" feat");
-          if (featPos > 0) {
-            artist = artist.substring(0, featPos).trim();
-          }
-          List<TitleEntry> entries = map.get(artist);
-          if (entries == null) {
-            entries = new ArrayList<TitleEntry>();
-            map.put(artist, entries);
-          }
-          entries.add(titleEntry);
-          startTime += titleEntry.getTitle().getLength();
+        BasicTrack track = playlist.getTrackRegistry().getTrack(entry.getTrackId());
+        if (track == null) {
+          continue;
         }
+        if (track.getType() == BasicTrack.TYPE_MUSIC && track.getArtist() != null) {
+          Set<String> artists = splitArtists(track.getArtist());
+          if (!artists.isEmpty()) {
+            items.add(new Item(entry, time, seq++, segment, artists));
+          }
+        } else if ((track.getType() == BasicTrack.TYPE_WORD || track.getType() == BasicTrack.TYPE_NEWS)
+            && track.getLength() > MODERATION_BREAK_SECONDS) {
+          segment++;
+        }
+        time += track.getLength();
       }
     }
-
-    return map;
+    return items;
   }
 
-  private static class TitleEntry {
-    private Playlist playlist;
-    private Entry entry;
-    private BasicTrack title;
-    private int startTime;
+  /**
+   * Splits an artist string into the normalized names of the individual artists.
+   */
+  static Set<String> splitArtists(String artist) {
+    Set<String> result = new LinkedHashSet<String>();
+    for (String part : ARTIST_SEPARATOR.split(artist)) {
+      String normalized = normalize(part);
+      if (normalized.length() > 0) {
+        result.add(normalized);
+      }
+    }
+    if (result.isEmpty()) {
+      String normalized = normalize(artist);
+      if (normalized.length() > 0) {
+        result.add(normalized);
+      }
+    }
+    return result;
+  }
 
-    public TitleEntry(Playlist playlist, Entry entry, int startTime) {
-      super();
-      this.playlist = playlist;
+  /**
+   * Lower case, non-alphanumeric characters stripped - unless the name consists of such characters only.
+   */
+  static String normalize(String name) {
+    String lower = name.toLowerCase().trim();
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < lower.length(); i++) {
+      char c = lower.charAt(i);
+      if (Character.isLetterOrDigit(c)) {
+        sb.append(c);
+      }
+    }
+    return sb.length() > 0 ? sb.toString() : lower.replaceAll("\\s+", "");
+  }
+
+  private static class Item {
+    private final Entry entry;
+    private final int start;
+    private final int seq;
+    private final int segment;
+    private final Set<String> artists;
+
+    Item(Entry entry, int start, int seq, int segment, Set<String> artists) {
       this.entry = entry;
-      this.startTime = startTime;
-      this.title = playlist.getTrackRegistry().getTrack(entry.getTrackId());
+      this.start = start;
+      this.seq = seq;
+      this.segment = segment;
+      this.artists = artists;
     }
-
-    public Playlist getPlaylist() {
-      return playlist;
-    }
-
-    public Entry getEntry() {
-      return entry;
-    }
-
-    public BasicTrack getTitle() {
-      return title;
-    }
-
-    public int getStartTime() {
-      return startTime;
-    }
-
   }
 
 }
