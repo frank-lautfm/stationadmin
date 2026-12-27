@@ -6,7 +6,6 @@ package de.stationadmin.base.tools;
 import java.io.File;
 import java.io.IOException;
 
-import org.apache.hc.core5.annotation.Obsolete;
 import org.apache.logging.log4j.LogManager;
 
 import de.stationadmin.base.LiveAccount;
@@ -58,6 +57,7 @@ public class MP3StreamerTask extends AbstractTask {
       final MP3Streamer streamer = new MP3Streamer(source, this.metaDataFile != null ? new File(metaDataFile) : null);
       streamer.configureServer(account.getServer(), account.getPort(), client.getStation(), account.getUser(), account.getPassword());
       streamer.setUserAgent("Station Admin " + Version.VERSION + "; " + System.getProperty("os.name"));
+      streamer.setWaitForSongEnd(this.waitForTrackChange);
       if(adTriggerPosition1 > -1 && adTriggerPosition2 > 0) {
         streamer.addAdTriggers(adTriggerPosition1, adTriggerPosition2);
       }
@@ -124,7 +124,6 @@ public class MP3StreamerTask extends AbstractTask {
   /**
    * @return the waitForTrackChange
    */
-  @Obsolete
   public boolean isWaitForTrackChange() {
     return waitForTrackChange;
   }
@@ -133,7 +132,6 @@ public class MP3StreamerTask extends AbstractTask {
    * @param waitForTrackChange
    *          the waitForTrackChange to set
    */
-  @Obsolete
   public void setWaitForTrackChange(boolean waitForTrackChange) {
     this.waitForTrackChange = waitForTrackChange;
   }

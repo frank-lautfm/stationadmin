@@ -23,6 +23,11 @@ import org.apache.logging.log4j.Logger;
  * @author btoddb, Frank Korf
  */
 public class IcecastServerConnector {
+  /** default size of the live buffer on the streaming server in seconds */
+  public static final int DEFAULT_LIVE_BUFFER = 20;
+  private static final int MIN_LIVE_BUFFER = 15;
+  private static final int MAX_LIVE_BUFFER = 90;
+
   private Logger logger = LogManager.getLogger(IcecastServerConnector.class);
 
   private Socket socket;
@@ -37,6 +42,8 @@ public class IcecastServerConnector {
   private String sourceName;
   private String sourceDescription;
   private boolean publicSource;
+  private int liveBuffer = DEFAULT_LIVE_BUFFER;
+  private boolean waitForSongEnd;
 
   public IcecastServerConnector() {
   }
@@ -91,7 +98,7 @@ public class IcecastServerConnector {
     String encPass = new String(Base64.encodeBase64(new String(userName + ":" + password).getBytes()));
 
     StringBuffer outBuffer = new StringBuffer();
-    outBuffer.append("SOURCE /" + mountPoint + " HTTP/1.0\r\n");
+    outBuffer.append("SOURCE /" + mountPoint + "?live_buffer=" + liveBuffer + (waitForSongEnd ? "&wait_for_song_end=true" : "") + " HTTP/1.0\r\n");
     outBuffer.append("Authorization: Basic " + encPass + "\r\n");
     outBuffer.append("User-Agent: " + userAgent + "\r\n");
     outBuffer.append("Content-Type: audio/mpeg\r\n");
@@ -269,6 +276,27 @@ public class IcecastServerConnector {
    */
   public void setPublicSource(boolean publicSource) {
     this.publicSource = publicSource;
+  }
+
+  /**
+   * Sets the size of the live buffer on the streaming server. A larger buffer
+   * compensates for an unstable connection, but listeners hear the broadcast
+   * later.
+   * 
+   * @param liveBuffer
+   *          buffer size in seconds, limited to the range 15 to 90
+   */
+  public void setLiveBuffer(int liveBuffer) {
+    this.liveBuffer = Math.max(MIN_LIVE_BUFFER, Math.min(MAX_LIVE_BUFFER, liveBuffer));
+  }
+
+  /**
+   * @param waitForSongEnd
+   *          if true, the server does not cut off the current AutoDJ song, the
+   *          broadcast goes on air after its end
+   */
+  public void setWaitForSongEnd(boolean waitForSongEnd) {
+    this.waitForSongEnd = waitForSongEnd;
   }
 
   /**

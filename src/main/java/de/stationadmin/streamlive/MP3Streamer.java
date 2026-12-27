@@ -94,6 +94,23 @@ public class MP3Streamer {
     this.ice.setUserAgent(userAgent);
   }
 
+  /**
+   * @param liveBuffer
+   *          size of the live buffer on the streaming server in seconds
+   */
+  public void setLiveBuffer(int liveBuffer) {
+    this.ice.setLiveBuffer(liveBuffer);
+  }
+
+  /**
+   * @param waitForSongEnd
+   *          if true, the broadcast goes on air after the current AutoDJ song has
+   *          ended
+   */
+  public void setWaitForSongEnd(boolean waitForSongEnd) {
+    this.ice.setWaitForSongEnd(waitForSongEnd);
+  }
+
   public void setBufferTime(int time) {
     this.mp3Writer.setMaxBuffer(time);
   }
