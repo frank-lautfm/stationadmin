@@ -198,8 +198,9 @@ public class UploadPanel extends JPanel {
         if (fileChooser.getSelectedFiles().length > 0) {
           addFiles(fileChooser.getSelectedFiles(), false);
         }
+        this.currentDir = fileChooser.getCurrentDirectory();
         try {
-          Preferences.userRoot().put("upload.last", fileChooser.getCurrentDirectory().getAbsolutePath());
+          Preferences.userRoot().put("upload.last", this.currentDir.getAbsolutePath());
         } catch (Exception e) {
         }
       }
