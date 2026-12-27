@@ -75,14 +75,24 @@ public class UploadPanel extends JPanel {
 			}
 		});
 
-    JPanel panel = new JPanel(new FormLayout("pref:grow,5dlu,pref,3dlu","pref"));
+    final JCheckBox privateAsDefaultCb = new JCheckBox(ctx.getString("upload.progress.privateAsDefault"));
+    privateAsDefaultCb.addActionListener(new ActionListener() {
+
+      @Override
+      public void actionPerformed(ActionEvent e) {
+        uploadManager.setPrivateAsDefault(privateAsDefaultCb.isSelected());
+      }
+    });
+
+    JPanel panel = new JPanel(new FormLayout("pref:grow,5dlu,pref,5dlu,pref,3dlu","pref"));
     JToolBar toolbar = new JToolBar();
     toolbar.add(new RestartAction());
     toolbar.addSeparator();
     toolbar.add(new AddFilesAction());
     toolbar.add(new AddDJMixAction());
     panel.add(toolbar, cc.xy(1, 1));
-    panel.add(slowerUploadCb, cc.xy(3, 1));
+    panel.add(privateAsDefaultCb, cc.xy(3, 1));
+    panel.add(slowerUploadCb, cc.xy(5, 1));
     this.add(panel, cc.xy(2, 2));
 
     this.progressPanel = new UploadProgressPanel(ctx, uploadManager);

@@ -55,6 +55,8 @@ public class UploadManager extends AbstractBean {
 	private QueueStatus queueStatus;
 	
 	private boolean slowerUploadEnabled = false;
+	/** Applies to tracks added from now on; intentionally not persisted */
+	private boolean privateAsDefault = false;
 
 	public boolean isWaitingDueToInsufficientSpace() {
 		return waitingDueToInsufficientSpace;
@@ -85,7 +87,7 @@ public class UploadManager extends AbstractBean {
 			if (isSupportedAudioFile(file) && file.length() < 1024 * 1024 * 65) {
 				int oldRemaining = this.getNumberOfRemainingFiles();
 				QueuedTrack track = new QueuedTrack(file);
-				if (forcePrivate) {
+				if (forcePrivate || this.privateAsDefault) {
 					track.getFile().setPrivateTrack(true);
 				}
 				this.queue.add(track);
@@ -520,6 +522,14 @@ public class UploadManager extends AbstractBean {
 
 	public void setSlowerUploadEnabled(boolean slowerUploadEnabled) {
 		this.slowerUploadEnabled = slowerUploadEnabled;
+	}
+
+	public boolean isPrivateAsDefault() {
+		return privateAsDefault;
+	}
+
+	public void setPrivateAsDefault(boolean privateAsDefault) {
+		this.privateAsDefault = privateAsDefault;
 	}
 
 	/**
