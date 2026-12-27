@@ -7,6 +7,7 @@ import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.AbstractAction;
@@ -55,7 +56,7 @@ public class CopyTracksDlg extends JDialog {
 
     ValueModel selectionHolder = new ValueHolder();
     PlaylistSelector selector = new PlaylistSelector(ctx, null, selectionHolder);
-    selector.setSelectionModel(ListSelectionModel.SINGLE_SELECTION);
+    selector.setSelectionModel(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
     selector.setListCellRenderer(new SimplePlaylistListCellRender());
     this.getContentPane().add(selector, cc.xy(2, 2, CellConstraints.FILL, CellConstraints.FILL));
 
@@ -86,11 +87,24 @@ public class CopyTracksDlg extends JDialog {
      */
     @Override
     public void actionPerformed(ActionEvent e) {
-      Playlist playlist = (Playlist) this.selectionHolder.getValue();
-      for (BasicTrack title : titles) {
-        playlist.addTrack(title);
+      for (Playlist playlist : getSelectedPlaylists()) {
+        for (BasicTrack title : titles) {
+          playlist.addTrack(title);
+        }
       }
       dispose();
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Playlist> getSelectedPlaylists() {
+      ArrayList<Playlist> playlists = new ArrayList<Playlist>();
+      if (selectionHolder.getValue() instanceof Playlist) {
+        playlists.add((Playlist) selectionHolder.getValue());
+      }
+      if (selectionHolder.getValue() instanceof List<?>) {
+        playlists.addAll((List<Playlist>) selectionHolder.getValue());
+      }
+      return playlists;
     }
 
     /**
@@ -98,7 +112,7 @@ public class CopyTracksDlg extends JDialog {
      */
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
-      this.setEnabled(this.selectionHolder.getValue() != null);
+      this.setEnabled(this.getSelectedPlaylists().size() > 0);
     }
 
   }

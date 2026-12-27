@@ -13,6 +13,7 @@ Version 5.8.0
 [+] Upload: Neue Option "alle Tracks privat". Sie gilt für die Titel, die hinzugefügt werden, während sie ausgewählt ist, und wird nicht gespeichert.
 [#] Erweiterte GVL-Prüfung: Pro Artist sind maximal 3 Titel in Folge, 4 Titel innerhalb von 10 Titeln und 6 Titel innerhalb von 3 Stunden erlaubt. Wort- und Nachrichtentracks von mehr als 60 Sekunden Länge unterbrechen eine Folge.
 [#] GVL-Prüfung: Bei mehreren Artists (feat, ft, featuring, vs, x, Komma, &) wird jeder einzeln berücksichtigt. Unterschiede in Groß-/Kleinschreibung, Leer- und Sonderzeichen werden ignoriert.
+[#] "In Playlist kopieren" heißt jetzt "In Playlists kopieren": Titel können in mehrere ausgewählte Playlists gleichzeitig kopiert werden.
 [*] Upload: Das zuletzt verwendete Verzeichnis wurde erst nach einem Neustart vorgeschlagen
 [*] Upload: Die Auswahllisten für Tags und Playlisten wurden nach Änderungen nicht aktualisiert
 
