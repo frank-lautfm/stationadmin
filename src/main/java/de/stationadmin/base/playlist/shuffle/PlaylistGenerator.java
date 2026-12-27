@@ -61,6 +61,9 @@ public class PlaylistGenerator {
 
   private int minRandomValue = 100;
 
+  /** seconds each song of the current playlist is assumed to be shorter */
+  private int trimmedSeconds = 0;
+
   public PlaylistGenerator(TagChecker tagChecker, TrackRegistry titleRegistry, PlaylistProfileRegistry profileRegistry) {
     super();
     this.tagManager = tagChecker;
@@ -240,6 +243,7 @@ public class PlaylistGenerator {
   public void generate(Playlist playlist, boolean append) throws IOException {
     log.info("generate " + playlist);
     this.prepareNextPlaylist();
+    this.trimmedSeconds = playlist.getGenerateCompensateTrimming();
     
     GeneratorCtx ctx = new GeneratorCtx();
     ctx.setProfile(profileRegistry.getProfile(playlist.getProfileId()));
@@ -399,8 +403,8 @@ public class PlaylistGenerator {
           if (totalSegmentsLength < maxTotalSegmentsLength) {
             artist.acceptCurrentTitle();
           }
-          totalSegmentsLength += title.getLength();
-          iterationLength += title.getLength();
+          totalSegmentsLength += lengthOf(title);
+          iterationLength += lengthOf(title);
         }
       }
       log.debug(totalSegmentsLength + " of " + maxTotalSegmentsLength + " / " + hasMoreTitles);
@@ -464,8 +468,8 @@ public class PlaylistGenerator {
           segments[currentSegment].add(title);
           log.debug((totalSegmentsLength / 60) + ": add " + title + " / " + getTrackScorer(title) + " to segment " + currentSegment);
           artist.setCurrentSegment(currentSegment);
-          totalSegmentsLength += title.getLength();
-          iterationLength += title.getLength();
+          totalSegmentsLength += lengthOf(title);
+          iterationLength += lengthOf(title);
 
           if (totalSegmentsLength > maxTotalSegmentsLength) {
             break;
@@ -527,7 +531,7 @@ public class PlaylistGenerator {
 
       if (ctx.getFirstJingle() != null) {
         newTrackList.add(ctx.getFirstJingle());
-        length += ctx.getFirstJingle().getLength();
+        length += lengthOf(ctx.getFirstJingle());
       }
 
       int sIdx = 0, segCnt = 1;
@@ -541,7 +545,7 @@ public class PlaylistGenerator {
 
         if (ctx.getProtectedTrackAt(posCnt) != null) {
           newTrackList.add(ctx.getProtectedTrackAt(posCnt));
-          length += ctx.getProtectedTrackAt(posCnt).getLength();
+          length += lengthOf(ctx.getProtectedTrackAt(posCnt));
           incPosCnt = true;
         } else if (seg.getTracks().size() > 0) {
 
@@ -569,7 +573,7 @@ public class PlaylistGenerator {
 
           // add selected title to playlist
           newTrackList.add(title);
-          length += title.getLength();
+          length += lengthOf(title);
           this.register(title);
           if (title.getType() == BasicTrack.TYPE_MUSIC) {
             incPosCnt = true;
@@ -598,7 +602,7 @@ public class PlaylistGenerator {
             newTrackList.add(jingle);
             numJingles++;
             log.info("jingle " + numJingles + " (" + jingle.getTitle() + ") at " + TimeFormat.format(length, true));
-            length += jingle.getLength();
+            length += lengthOf(jingle);
 
             // update jingle index
             jingleIdx = (jingleIdx + 1) % ctx.getJingles().size();
@@ -653,13 +657,17 @@ public class PlaylistGenerator {
           }
         }
         if (maxFraction < 1) {
-          ctx.getAdvices().add(new TagLimitAdvice(titleIds, (int) (playlist.getGenerateLength() * 60 * 60 * maxFraction), maxFraction));
+          ctx.getAdvices().add(new TagLimitAdvice(titleIds, (int) (playlist.getGenerateLength() * 60 * 60 * maxFraction), maxFraction, trimmedSeconds));
         }
       }
     } catch (Exception e) {
       e.printStackTrace();
     }
 
+  }
+
+  private int lengthOf(BasicTrack track) {
+    return PlayoutLength.of(track, this.trimmedSeconds);
   }
 
   protected Artist getArtist(String normalizedName) {
@@ -774,7 +782,7 @@ public class PlaylistGenerator {
       titleOcc.setLastPlay(this.time);
     }
 
-    this.time += (title.getLength() * 1000);
+    this.time += (lengthOf(title) * 1000);
   }
 
   /**
@@ -1144,7 +1152,7 @@ public class PlaylistGenerator {
 
     void add(BasicTrack title) {
       this.tracks.add(title);
-      this.length += title.getLength();
+      this.length += lengthOf(title);
     }
 
     public int getLength() {
@@ -1157,7 +1165,7 @@ public class PlaylistGenerator {
 
     public void remove(BasicTrack title) {
       if (this.tracks.remove(title)) {
-        this.length -= title.getLength();
+        this.length -= lengthOf(title);
       }
     }
 
@@ -1188,7 +1196,7 @@ public class PlaylistGenerator {
       while (idx < this.tracks.size()) {
         if (len < seconds) {
           if (checkSegementAdvices(segmentAdvices, first, tracks.get(idx))) {
-            len += this.tracks.get(idx).getLength();
+            len += lengthOf(this.tracks.get(idx));
             first.add(tracks.get(idx));
           } else {
             adviceViolations.add(tracks.get(idx));

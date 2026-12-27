@@ -75,7 +75,7 @@ public class PlaylistGeneratorBaseConfigurationPanel extends JPanel {
   }
 
   private void init() {
-    this.setLayout(new FormLayout("5dlu,pref,5dlu,170dlu,5dlu", "5dlu,pref,8dlu,50dlu,3dlu,pref,5dlu,pref,5dlu,pref,5dlu,pref,5dlu,pref,5dlu,pref,5dlu,50dlu,5dlu"));
+    this.setLayout(new FormLayout("5dlu,pref,5dlu,170dlu,5dlu", "5dlu,pref,8dlu,32dlu,3dlu,pref,5dlu,pref,5dlu,pref,5dlu,pref,5dlu,pref,5dlu,pref,5dlu,pref,5dlu,50dlu,5dlu"));
     CellConstraints cc = new CellConstraints();
     int row = 2;
 
@@ -168,6 +168,18 @@ public class PlaylistGeneratorBaseConfigurationPanel extends JPanel {
       lenPanel.add(tf);
       lenPanel.add(new JLabel(" Stunden"));
       this.add(lenPanel, cc.xy(4, row, CellConstraints.LEFT, CellConstraints.CENTER));
+      row += 2;
+    }
+
+    // compensation for silence removed at the end of songs
+    {
+      this.add(new JLabel(this.textProvider.getString("playlistcfg.property.generateCompensateTrimming")), cc.xy(2, row));
+      JTextField tf = BasicComponentFactory.createIntegerField(this.model.getBufferedModel("generateCompensateTrimming"));
+      tf.setColumns(2);
+      JPanel trimPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+      trimPanel.add(tf);
+      trimPanel.add(new JLabel(" " + this.textProvider.getString("playlistcfg.property.generateCompensateTrimming.unit")));
+      this.add(trimPanel, cc.xy(4, row, CellConstraints.LEFT, CellConstraints.CENTER));
       row += 2;
     }
 

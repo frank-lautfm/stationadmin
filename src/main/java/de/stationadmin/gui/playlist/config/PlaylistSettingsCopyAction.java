@@ -117,6 +117,7 @@ public class PlaylistSettingsCopyAction extends AbstractAction {
     model.getBufferedModel("generateMaxArtistTitles").setValue(playlist.getGenerateMaxArtistTitles());
     model.getBufferedModel("generateMinimizeArtistRepeats").setValue(playlist.isGenerateMinimizeArtistRepeats());
     model.getBufferedModel("generateTitleRepeatLevel").setValue(playlist.getGenerateTitleRepeatLevel());
+    model.getBufferedModel("generateCompensateTrimming").setValue(playlist.getGenerateCompensateTrimming());
     model.getBufferedModel("generatePushTag").setValue(playlist.getGeneratePushTag());
 
     // model.getBufferedModel("generateAdvices").setValue(playlist.getGenerateAdvices());

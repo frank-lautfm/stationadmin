@@ -26,10 +26,14 @@ public class PlaylistGeneratorFactory {
     PlaylistGenerator generator = new PlaylistGenerator(client.getTagManager(), client.getTrackService().getTrackRegistry(), client.getPlaylistService());
 
     List<PlaylistEnhancer> playlistEnhancers = new ArrayList<PlaylistEnhancer>();
-    playlistEnhancers.add(new TrackRuleEngine(client.getTrackService().getTrackRegistry(), client.getTagManager()));
+    TrackRuleEngine trackRuleEngine = new TrackRuleEngine(client.getTrackService().getTrackRegistry(), client.getTagManager());
+    trackRuleEngine.setCompensateSilence(true);
+    playlistEnhancers.add(trackRuleEngine);
 
     playlistEnhancers.add(createNewsEngine(client, false));
-    playlistEnhancers.add(new AdTriggerEngine(client.getTrackService().getTrackRegistry()));
+    AdTriggerEngine adTriggerEngine = new AdTriggerEngine(client.getTrackService().getTrackRegistry());
+    adTriggerEngine.setCompensateSilence(true);
+    playlistEnhancers.add(adTriggerEngine);
     generator.setPlaylistEnhancer(getPlaylistEnhancer(playlistEnhancers));
 
     return generator;

@@ -29,6 +29,8 @@ public class AdTriggerEngine implements PlaylistEnhancer {
 
   private boolean clearExistingTriggers;
 
+  private boolean compensateSilence;
+
   public AdTriggerEngine(TrackRegistry trackRegistry) {
     this.trackRegistry = trackRegistry;
   }
@@ -120,6 +122,7 @@ public class AdTriggerEngine implements PlaylistEnhancer {
     int nextAdPosition = this.position1 * 60;
 
     boolean allowMove = true;
+    int trimmedSeconds = compensateSilence ? playlist.getGenerateCompensateTrimming() : 0;
     for (int i = 0; i < tracks.size(); i++) {
       if (clearExistingTriggers) {
         if (tracks.get(i).getId() == adTriggerId || tracks.get(i).getId() == 0 || tracks.get(i).getId() == adSeparatorId) {
@@ -154,7 +157,7 @@ public class AdTriggerEngine implements PlaylistEnhancer {
 
       if (addTrigger) {
         log.info("Placing ad trigger at " + TimeFormat.format(currentPosition, true) + " within " + playlist.getName());
-        currentPosition += addAdTrigger(newTracks, adSeparator, adTrigger);
+        currentPosition += addAdTrigger(newTracks, adSeparator, adTrigger, trimmedSeconds);
         adCnt++;
         int nextAdBase = adCnt % 2 == 0 ? this.position1 : this.position2;
         nextAdPosition = (nextAdBase * 60) + (adCnt / 2) * 60 * 60;
@@ -164,20 +167,20 @@ public class AdTriggerEngine implements PlaylistEnhancer {
       }
       if (addTrack) {
         newTracks.add(tracks.get(i));
-        currentPosition += tracks.get(i).getLength();
+        currentPosition += PlayoutLength.of(tracks.get(i), trimmedSeconds);
       }
     }
 
     return newTracks;
   }
 
-  private int addAdTrigger(List<BasicTrack> tracks, BasicTrack adSeparator, BasicTrack adTrigger) {
+  private int addAdTrigger(List<BasicTrack> tracks, BasicTrack adSeparator, BasicTrack adTrigger, int trimmedSeconds) {
     int timeAdded = 0;
     if (adSeparator != null) {
-      timeAdded += adSeparator.getLength();
+      timeAdded += PlayoutLength.of(adSeparator, trimmedSeconds);
       tracks.add(adSeparator);
     }
-    timeAdded += adTrigger.getLength();
+    timeAdded += PlayoutLength.of(adTrigger, trimmedSeconds);
     tracks.add(adTrigger);
     return timeAdded;
   }
@@ -208,6 +211,14 @@ public class AdTriggerEngine implements PlaylistEnhancer {
 
   public void setTrackRegistry(TrackRegistry trackRegistry) {
     this.trackRegistry = trackRegistry;
+  }
+
+  /**
+   * Apply the silence compensation configured for the playlist. Only meant for
+   * generating playlists.
+   */
+  public void setCompensateSilence(boolean compensateSilence) {
+    this.compensateSilence = compensateSilence;
   }
 
   public boolean isClearExistingTriggers() {

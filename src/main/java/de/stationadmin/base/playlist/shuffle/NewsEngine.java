@@ -50,12 +50,13 @@ public class NewsEngine implements PlaylistEnhancer {
     int interval = shuffleMode ? 60 * 60 : playlist.getGenerateNewsInterval() * 60;
     boolean firstJingleAfterNews = (shuffleMode ? protectFirstJingle : playlist.getGenerateFirstJingleAfterNews()) && tracks.get(0).getType() == BasicTrack.TYPE_JINGLE;
     int newsLength = shuffleMode ? 150 : 160;
+    int trimmedSeconds = shuffleMode ? 0 : playlist.getGenerateCompensateTrimming();
     try {
       BasicTrack newsTrack = trackService.getTrack(TrackRegistry.LAUTFM_NEWS_WEATHER_ID);
 
       int totalDuration = 0;
       for (int i = 0; i < tracks.size(); i++) { 
-        totalDuration += tracks.get(i).getLength();
+        totalDuration += PlayoutLength.of(tracks.get(i), trimmedSeconds);
       }
 
       
@@ -72,10 +73,10 @@ public class NewsEngine implements PlaylistEnhancer {
           nextNewsInsert += interval;
           if (firstJingleAfterNews) {
             newList.add(tracks.get(0));
-            time += tracks.get(0).getLength();
+            time += PlayoutLength.of(tracks.get(0), trimmedSeconds);
           }
         }
-        time += track.getLength();
+        time += PlayoutLength.of(track, trimmedSeconds);
         newList.add(track);
       }
 

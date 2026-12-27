@@ -160,6 +160,8 @@ public class TrackRuleEngine implements PlaylistEnhancer {
 
   private boolean configureFromProfile = true;
 
+  private boolean compensateSilence;
+
   public TrackRuleEngine(TrackRegistry trackRegistry, TagManager tagManager) {
     super();
     this.trackRegistry = trackRegistry;
@@ -257,6 +259,14 @@ public class TrackRuleEngine implements PlaylistEnhancer {
     }
   }
 
+  /**
+   * Apply the silence compensation configured for the playlist. Only meant for
+   * generating playlists.
+   */
+  public void setCompensateSilence(boolean compensateSilence) {
+    this.compensateSilence = compensateSilence;
+  }
+
   public boolean isConfigureFromProfile() {
     return configureFromProfile;
   }
@@ -285,6 +295,7 @@ public class TrackRuleEngine implements PlaylistEnhancer {
     }
 
     List<BasicTrack> after = new ArrayList<BasicTrack>();
+    int trimmedSeconds = compensateSilence ? playlist.getGenerateCompensateTrimming() : 0;
 
     for (int i = 0; i < tracks.size(); i++) {
       BasicTrack track = tracks.get(i);
@@ -370,7 +381,7 @@ public class TrackRuleEngine implements PlaylistEnhancer {
         after.clear();
       }
 
-      time += track.getLength();
+      time += PlayoutLength.of(track, trimmedSeconds);
 
       if (skipNext) {
         i++;

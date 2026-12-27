@@ -35,6 +35,7 @@ public class ExtendedPlaylistData {
   private String comment;
   private int newsInterval = 0;
   private boolean firstJingleAfterNews;
+  private int compensateTrimming = 0;
 
   public ExtendedPlaylistData(int id) {
     super();
@@ -167,6 +168,10 @@ public class ExtendedPlaylistData {
       properties.add("generate.firstJingleAfterNews= " + Boolean.toString(this.firstJingleAfterNews));
     }
 
+    if (this.compensateTrimming > 0) {
+      properties.add("generate.compensateTrimming = " + Integer.toString(this.compensateTrimming));
+    }
+
     if (this.generateAdvices != null) {
       for (int i = 0; i < this.generateAdvices.length; i++) {
         properties.add("generate.advice." + i + " = " + this.generateAdvices[i]);
@@ -228,6 +233,13 @@ public class ExtendedPlaylistData {
       }
       if(map.containsKey("generate.firstJingleAfterNews")) {
         data.setFirstJingleAfterNews(Boolean.valueOf(map.get("generate.firstJingleAfterNews")));
+      }
+
+      if (map.containsKey("generate.compensateTrimming")) {
+        try {
+          data.setCompensateTrimming(Integer.parseInt(map.get("generate.compensateTrimming")));
+        } catch (NumberFormatException e) {
+        }
       }
 
       int adviceIdx = 0;
@@ -337,6 +349,18 @@ public class ExtendedPlaylistData {
 
   public void setFirstJingleAfterNews(boolean firstJingleAfterNews) {
     this.firstJingleAfterNews = firstJingleAfterNews;
+  }
+
+  /**
+   * @return number of seconds each song is assumed to be shorter than persisted
+   *         when a playlist is generated
+   */
+  public int getCompensateTrimming() {
+    return compensateTrimming;
+  }
+
+  public void setCompensateTrimming(int compensateTrimming) {
+    this.compensateTrimming = Math.max(0, compensateTrimming);
   }
 
   public String getProfileId() {

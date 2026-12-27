@@ -502,6 +502,10 @@ public class Playlist extends AbstractBean {
     return this.localData != null ? this.localData.isFirstJingleAfterNews() : false;
   }
 
+  public int getGenerateCompensateTrimming() {
+    return this.localData != null ? this.localData.getCompensateTrimming() : 0;
+  }
+
   /**
    * Checks if the playlist was modified locally and not saved yet
    * 
@@ -678,6 +682,20 @@ public class Playlist extends AbstractBean {
     this.localData.setFirstJingleAfterNews(firstJingleAfterNews);
     this.metaDataModified = true;
     this.firePropertyChange("generateFirstJingleAfterNews", old, firstJingleAfterNews);
+  }
+
+  /**
+   * Configures the compensation for silence which is removed at the end of songs
+   * 
+   * @param seconds number of seconds each song is assumed to be shorter when a
+   *        playlist is generated, 0 = no compensation
+   */
+  public void setGenerateCompensateTrimming(int seconds) {
+    this.ensureLocalDataExists();
+    int old = this.localData.getCompensateTrimming();
+    this.localData.setCompensateTrimming(seconds);
+    this.metaDataModified = true;
+    this.firePropertyChange("generateCompensateTrimming", old, this.localData.getCompensateTrimming());
   }
 
   /**
@@ -1173,6 +1191,7 @@ public class Playlist extends AbstractBean {
           localData.setFirstJingleAfterNews(getShuffleBooleanSetting("firstJingleAfterNews"));
           localData.setGenerateMinimizeArtistRepeats(getShuffleBooleanSetting("minimizeArtistRepeats"));
           localData.setGenerateTagsAll(getShuffleBooleanSetting("tagsAll"));
+          localData.setCompensateTrimming(getShuffleIntSetting("compensateTrimming"));
           int i = 0;
           ArrayList<String> advices = new ArrayList<>();
           while (shuffleOpts.containsKey("advice." + i)) {
@@ -1202,6 +1221,7 @@ public class Playlist extends AbstractBean {
       opts.put("firstJingleAfterNews", localData.isFirstJingleAfterNews());
       opts.put("minimizeArtistRepeats", localData.isGenerateMinimizeArtistRepeats());
       opts.put("tagsAll", localData.isGenerateTagsAll());
+      opts.put("compensateTrimming", localData.getCompensateTrimming());
       if (localData.getGenerateAdvices() != null) {
         for (int i = 0; i < localData.getGenerateAdvices().length; i++) {
           opts.put("advice." + i, localData.getGenerateAdvices()[i]);

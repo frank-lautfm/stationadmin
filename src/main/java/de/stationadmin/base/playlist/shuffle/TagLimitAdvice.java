@@ -19,8 +19,10 @@ public class TagLimitAdvice implements Advice {
   private Set<Integer> taggedTrackIds = new HashSet<Integer>();
   private int maxLengthTagged;
   private float maxFraction;
+  private int trimmedSeconds;
 
-  public TagLimitAdvice(int[] trackIds, int maxLengthTagged, float maxFraction ) {
+  public TagLimitAdvice(int[] trackIds, int maxLengthTagged, float maxFraction, int trimmedSeconds ) {
+    this.trimmedSeconds = trimmedSeconds;
     this.maxLengthTagged = maxLengthTagged;
     this.maxFraction = maxFraction;
     for (int id : trackIds) {
@@ -32,6 +34,7 @@ public class TagLimitAdvice implements Advice {
     this.maxLengthTagged = (int)(targetLengh * source.maxFraction);
     this.maxFraction = source.maxFraction;
     this.taggedTrackIds = source.taggedTrackIds;
+    this.trimmedSeconds = source.trimmedSeconds;
   }
 
   /**
@@ -45,11 +48,11 @@ public class TagLimitAdvice implements Advice {
 
       for (int i = 0; i < titles.size(); i++) {
         if (taggedTrackIds.contains(titles.get(i).getId())) {
-          lenTagged += titles.get(i).getLength();
+          lenTagged += PlayoutLength.of(titles.get(i), trimmedSeconds);
         }
       }
 
-      return lenTagged + candidate.getLength() <= maxLengthTagged;
+      return lenTagged + PlayoutLength.of(candidate, trimmedSeconds) <= maxLengthTagged;
     }
     return true;
   }
