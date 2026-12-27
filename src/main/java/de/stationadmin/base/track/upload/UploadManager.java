@@ -22,6 +22,8 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import de.stationadmin.base.SessionCtx;
+import de.stationadmin.base.tag.DynamicTag;
+import de.stationadmin.base.tag.TagManager;
 import de.stationadmin.base.track.DetailedTrack;
 import de.stationadmin.base.track.TrackService;
 import de.stationadmin.base.util.AbstractBean;
@@ -46,6 +48,7 @@ public class UploadManager extends AbstractBean {
 	private volatile int numberOfTracksProcessing = 0;
 
 	private TrackService trackService;
+	private TagManager tagManager;
 	private SessionCtx sessionCtx;
 	private TrackProcessingMonitor processingMonitor;
 	private boolean throttling;
@@ -66,9 +69,10 @@ public class UploadManager extends AbstractBean {
 		return throttling;
 	}
 
-	public UploadManager(TrackService trackService, SessionCtx ctx) {
+	public UploadManager(TrackService trackService, TagManager tagManager, SessionCtx ctx) {
 		super();
 		this.trackService = trackService;
+		this.tagManager = tagManager;
 		this.sessionCtx = ctx;
 		this.loadQueue();
 	}
@@ -387,7 +391,8 @@ public class UploadManager extends AbstractBean {
 		int remaining = 0;
 		boolean tracksCompleted = false;
 		List<QueuedTrack> toBeRemoved = new ArrayList<QueuedTrack>();
-		for (QueuedTrack entry : queue) {
+		// iterate over a copy - files may be added while tracks are being processed
+		for (QueuedTrack entry : new ArrayList<QueuedTrack>(queue)) {
 			if (entry.getTrack() == null) {
 				remaining++;
 				if (entry.getResponse() != null) {
@@ -419,6 +424,7 @@ public class UploadManager extends AbstractBean {
 							
 							addToProcessed(entry);
 							this.trackService.getTrackRegistry().registerOwnTrack(entry.getTrack());
+							applyTags(entry);
 							tracksCompleted = true;
 						}
 					} catch (Exception e) {
@@ -449,6 +455,24 @@ public class UploadManager extends AbstractBean {
 
 		this.numberOfTracksProcessing = remaining;
 		return remaining;
+	}
+
+	/**
+	 * Tags the uploaded track with the tags defined in the comment of the local
+	 * file
+	 */
+	private void applyTags(QueuedTrack entry) {
+		for (String tag : new UploadTagParser(this.tagManager.getTags()).parse(entry.getComment())) {
+			if (this.tagManager.getTag(tag) instanceof DynamicTag) {
+				log.warn("Cannot tag track " + entry.getTrack().getId() + " with dynamic tag " + tag);
+				continue;
+			}
+			try {
+				this.tagManager.tagTracks(tag, entry.getTrack().getId());
+			} catch (Exception e) {
+				log.warn("Failed to tag track " + entry.getTrack().getId() + " with " + tag, e);
+			}
+		}
 	}
 
 	private void addToProcessed(QueuedTrack track) {

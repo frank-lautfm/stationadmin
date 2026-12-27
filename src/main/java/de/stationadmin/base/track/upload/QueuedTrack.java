@@ -6,6 +6,7 @@ package de.stationadmin.base.track.upload;
 import java.io.File;
 
 import de.stationadmin.base.track.DetailedTrack;
+import de.stationadmin.base.util.MP3Util;
 import de.stationadmin.base.util.TrackMetaDataReaderFactory;
 import de.stationadmin.lfm.backend.TrackUpload;
 import de.stationadmin.lfm.backend.UploadResponse;
@@ -22,6 +23,8 @@ public class QueuedTrack {
   private boolean modified = false;
   /** Meta data read from the local file at queue time; may be null */
   private DetailedTrack localMetaData;
+  /** Comment read from the local file at queue time; may be null */
+  private String comment;
 
   public QueuedTrack(File file) {
     this.file = new TrackUpload(file);
@@ -29,6 +32,7 @@ public class QueuedTrack {
       this.file.setPrivateTrack(true);
     }
     this.localMetaData = TrackMetaDataReaderFactory.readMetaData(file);
+    this.comment = MP3Util.getComment(file);
   }
 
   /**
@@ -107,6 +111,13 @@ public class QueuedTrack {
    */
   public void setModified(boolean modified) {
     this.modified = modified;
+  }
+
+  /**
+   * @return comment of the local file, may be <code>null</code>
+   */
+  public String getComment() {
+    return comment;
   }
 
   /**

@@ -45,7 +45,8 @@ public class UploadPanel extends JPanel {
   public UploadPanel(ClientContext ctx) {
     super();
     this.ctx = ctx;
-    this.uploadManager = new UploadManager(this.ctx.getAdminClient().getTrackService(), this.ctx.getAdminClient().getSessionCtx());
+    this.uploadManager = new UploadManager(this.ctx.getAdminClient().getTrackService(), this.ctx.getAdminClient().getTagManager(),
+        this.ctx.getAdminClient().getSessionCtx());
     this.uploadManager.addPropertyChangeListener("numberOfRemainingFiles", new PropertyChangeListener() {
 
       /**

@@ -4,6 +4,8 @@
 package de.stationadmin.base.util;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.jaudiotagger.audio.AudioFile;
 import org.jaudiotagger.audio.AudioFileIO;
@@ -38,6 +40,28 @@ public class MP3Util {
       return t;
     }
 
+    return null;
+  }
+
+  /**
+   * Gets the content of all comment fields of the given file, one per line
+   *
+   * @return comments, or <code>null</code> if there are none or the file is not
+   *         readable
+   */
+  public static String getComment(File file) {
+    try {
+      Tag tag = AudioFileIO.read(file).getTag();
+      if (tag != null) {
+        // there may be several comment frames, e.g. written by iTunes
+        List<String> comments = new ArrayList<String>(tag.getAll(FieldKey.COMMENT));
+        if (!comments.isEmpty()) {
+          return String.join("\n", comments);
+        }
+      }
+    } catch (Exception e) {
+      // silently ignore unreadable files
+    }
     return null;
   }
 
