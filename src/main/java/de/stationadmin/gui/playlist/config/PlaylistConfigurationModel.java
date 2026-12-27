@@ -158,6 +158,24 @@ public class PlaylistConfigurationModel extends PresentationModel<Playlist> {
 
   }
 
+  /**
+   * Commits all changes to the playlist.
+   * <p>
+   * The properties are written one after another, so the playlist may pass
+   * through a state without any shuffle mode (e.g. when switching from server to
+   * local shuffle) which disables auto filling. Therefore the auto fill state is
+   * restored if the final track order supports it.
+   */
+  @Override
+  public void triggerCommit() {
+    boolean autoFillEnabled = Boolean.TRUE.equals(this.autoFillModel.getBufferedModel("enabled").getValue());
+    super.triggerCommit();
+    Playlist playlist = getBean();
+    if (autoFillEnabled && (playlist.isShuffle() || playlist.isLocalShuffleAllowed())) {
+      playlist.getAutoFillRule().setEnabled(true);
+    }
+  }
+
   private void initTrackOrderType(Playlist playlist) {
     TrackOrderOption trackOrder = TrackOrderOption.MANUAL;
     if (playlist.isShuffle()) {

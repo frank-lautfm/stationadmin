@@ -28,6 +28,18 @@ public class AutoFillRule {
     return (sourcePlaylists != null && sourcePlaylists.length > 0) || (sourceTags != null && sourceTags.length > 0);
   }
 
+  /**
+   * Checks if the rule contains any settings made by the user, regardless of
+   * whether it is currently enabled. Such a rule must be preserved, so that the
+   * settings are still there when auto filling is enabled again.
+   *
+   * @return <code>true</code> if sources are selected or an option differs from
+   *         its default
+   */
+  public boolean hasSettings() {
+    return isConfigured() || duplicatesFromPlaylists || includeAdTrigger || includeTrackRules || includeNews || getNewsTrack() != NewsTrackOption.NEWS_WITH_WEATHER;
+  }
+
   public void setEnabled(boolean enabled) {
     this.enabled = enabled;
   }

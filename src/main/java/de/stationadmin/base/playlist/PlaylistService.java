@@ -1081,7 +1081,7 @@ public class PlaylistService extends AbstractBean implements Service, ClientConf
     for (Playlist pl : playlistRegistry.getPlaylists(PlaylistType.ONLINE)) {
       PlaylistClientCfgData data = map.get(pl.getId());
       if (data != null) {
-        pl.setAutoFillRule(data.getAutoFillRule());
+        pl.applyServerAutoFillRule(data.getAutoFillRule());
         pl.setProfileId(data.getProfileId());
         pl.setComment(data.getComment());
         pl.setTags(new HashSet<>(Arrays.asList(data.getTags())));
@@ -1114,12 +1114,14 @@ public class PlaylistService extends AbstractBean implements Service, ClientConf
     cfg.setScheduledPlaylistItems(this.scheduledItems);
     List<PlaylistClientCfgData> list = new ArrayList<>();
     for (Playlist pl : playlistRegistry.getPlaylists(PlaylistType.ONLINE)) {
-      if ((pl.getAutoFillRule() != null && pl.getAutoFillRule().isConfigured()) || org.apache.commons.lang3.StringUtils.isNotEmpty(pl.getProfileId())
+      AutoFillRule rule = pl.getAutoFillRule();
+      boolean storeAutoFillRule = rule != null && (rule.isEnabled() || rule.hasSettings());
+      if (storeAutoFillRule || org.apache.commons.lang3.StringUtils.isNotEmpty(pl.getProfileId())
           || org.apache.commons.lang3.StringUtils.isNotEmpty(pl.getComment()) || pl.getTags().size() > 0) {
         PlaylistClientCfgData data = new PlaylistClientCfgData();
         data.setId(pl.getId());
-        if (pl.getAutoFillRule() != null && pl.getAutoFillRule().isEnabled()) {
-          data.setAutoFillRule(pl.getAutoFillRule());
+        if (storeAutoFillRule) {
+          data.setAutoFillRule(rule);
         }
         data.setComment(pl.getComment());
         data.setProfileId(pl.getProfileId());

@@ -16,6 +16,8 @@ Version 5.8.0
 [#] GVL-Prüfung: Bei mehreren Artists (feat, ft, featuring, vs, x, Komma, &) wird jeder einzeln berücksichtigt. Unterschiede in Groß-/Kleinschreibung, Leer- und Sonderzeichen werden ignoriert.
 [#] "In Playlist kopieren" heißt jetzt "In Playlists kopieren": Titel können in mehrere ausgewählte Playlists gleichzeitig kopiert werden.
 [#] Live-Senden von mp3-Tracks: Live-Puffer auf 20 Sekunden erhöht
+[*] Automatisch befüllen: Die Einstellungen (Quell-Tags, Quell-Playlisten und Optionen) gingen verloren, wenn das automatische Befüllen einer Playlist vorübergehend deaktiviert wurde.
+[*] Automatisch befüllen: Beim Wechsel der Titelreihenfolge von Server-Shuffle auf lokales Shuffle wurde das automatische Befüllen ungewollt deaktiviert.
 [*] Upload: Das zuletzt verwendete Verzeichnis wurde erst nach einem Neustart vorgeschlagen
 [*] Upload: Die Auswahllisten für Tags und Playlisten wurden nach Änderungen nicht aktualisiert
 

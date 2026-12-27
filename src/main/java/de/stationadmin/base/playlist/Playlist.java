@@ -350,13 +350,15 @@ public class Playlist extends AbstractBean {
     properties.add("createdAt = " + (this.createdAt != null ? this.createdAt.getTime() : new Date().getTime()));
     properties.add("updatedAt = " + (this.updatedAt != null ? this.updatedAt.getTime() : new Date().getTime()));
     AutoFillRule autoFillRule = this.localData != null ? this.localData.getAutoFillRule() : null;
-    if (this.shuffleOpts != null || (autoFillRule != null && autoFillRule.isEnabled())) {
+    // a disabled rule is stored as well - its settings are needed when it gets enabled again
+    boolean storeAutoFillRule = autoFillRule != null && (autoFillRule.isEnabled() || autoFillRule.hasSettings());
+    if (this.shuffleOpts != null || storeAutoFillRule) {
       try {
         ObjectMapper mapper = new ObjectMapper();
         if (this.shuffleOpts != null) {
           properties.add("shuffleOpts = " + mapper.writeValueAsString(this.shuffleOpts));
         }
-        if (autoFillRule != null && autoFillRule.isEnabled()) {
+        if (storeAutoFillRule) {
           properties.add("autoFill = " + mapper.writeValueAsString(autoFillRule));
         }
       } catch (Exception e) {
@@ -1268,5 +1270,20 @@ public class Playlist extends AbstractBean {
     AutoFillRule old = this.localData.getAutoFillRule();
     this.localData.setAutoFillRule(autoFillRule);
     this.firePropertyChange("autoFillRule", old, autoFillRule);
+  }
+
+  /**
+   * Applies the auto fill rule taken from the client configuration on the server.
+   *
+   * @param serverRule rule from the server or <code>null</code> if the server
+   *        has none. Older versions don't transfer disabled rules, so in this case
+   *        auto filling is disabled but the local settings are kept.
+   */
+  void applyServerAutoFillRule(AutoFillRule serverRule) {
+    if (serverRule != null) {
+      this.setAutoFillRule(serverRule);
+    } else {
+      this.getAutoFillRule().setEnabled(false);
+    }
   }
 }
