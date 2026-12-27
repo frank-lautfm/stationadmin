@@ -22,4 +22,13 @@ public interface ScheduledTaskEditorComponent {
    * @param task
    */
   void updateTask(ScheduledTask task);
+
+  /**
+   * Checks whether the current input can be written to a task
+   * 
+   * @return error message or <code>null</code> if the input is valid
+   */
+  default String getValidationError() {
+    return null;
+  }
 }

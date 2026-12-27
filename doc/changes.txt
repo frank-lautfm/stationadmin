@@ -20,6 +20,7 @@ Version 5.8.0
 [*] Automatisch befüllen: Beim Wechsel der Titelreihenfolge von Server-Shuffle auf lokales Shuffle wurde das automatische Befüllen ungewollt deaktiviert.
 [*] Upload: Das zuletzt verwendete Verzeichnis wurde erst nach einem Neustart vorgeschlagen
 [*] Upload: Die Auswahllisten für Tags und Playlisten wurden nach Änderungen nicht aktualisiert
+[*] Aufgaben: Wurde die in einer Aufgabe gespeicherte Playlist nicht gefunden (z. B. nach dem Umbenennen), zeigte der Editor eine andere Playlist an, die beim Speichern übernommen wurde. Die fehlende Playlist wird jetzt angezeigt, und die Auswahlliste ist stets aktuell.
 
 
 Version 5.7.3

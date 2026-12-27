@@ -12,6 +12,7 @@ import java.util.Map;
 import javax.swing.AbstractAction;
 import javax.swing.Action;
 import javax.swing.BorderFactory;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
 import org.jdesktop.swingx.JXErrorPane;
@@ -148,6 +149,15 @@ public class ScheduledTaskEditorPanel extends JPanel {
     public void actionPerformed(ActionEvent evt) {
       ScheduledTask task = (ScheduledTask) selection.getValue();
       if (task != null) {
+        // validate before the task gets modified
+        if (currentTaskEditorPanel != null) {
+          String error = ((ScheduledTaskEditorComponent) currentTaskEditorPanel).getValidationError();
+          if (error != null) {
+            JOptionPane.showMessageDialog(AppUtils.getRootFrame(), error,
+                textProvider.getString("tasks.editor.action.save.msg.failed"), JOptionPane.WARNING_MESSAGE);
+            return;
+          }
+        }
         updateTask(task);
       }
       try {

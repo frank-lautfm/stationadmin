@@ -5,8 +5,6 @@ package de.stationadmin.gui.tasks.editor;
 
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.util.Collections;
-import java.util.List;
 
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -24,11 +22,8 @@ import com.jgoodies.binding.value.ValueHolder;
 import com.jgoodies.forms.layout.CellConstraints;
 import com.jgoodies.forms.layout.FormLayout;
 
-import de.stationadmin.base.playlist.Playlist;
-import de.stationadmin.base.playlist.PlaylistNameCompator;
 import de.stationadmin.base.playlist.PlaylistRegistry;
 import de.stationadmin.base.playlist.PlaylistShuffleTask;
-import de.stationadmin.base.playlist.Playlist.PlaylistType;
 import de.stationadmin.base.tasks.ScheduledTask;
 import de.stationadmin.gui.TextProvider;
 import de.stationadmin.gui.tasks.ScheduledTaskEditorComponent;
@@ -47,7 +42,7 @@ public class PlaylistShuffleTaskPanel extends JPanel implements ScheduledTaskEdi
   private JTextField taskNameTf;
   private ValueHolder singlePlaylist = new ValueHolder(Boolean.TRUE);
   private JSpinner hourSpinner;
-  private JComboBox playlistCmb;
+  private PlaylistComboBox playlistCmb;
   private JLabel playlistNameLabel, hourLabel;
   private JCheckBox restartCb;
   private JCheckBox synchronizeCb;
@@ -82,9 +77,7 @@ public class PlaylistShuffleTaskPanel extends JPanel implements ScheduledTaskEdi
     this.add(btnMulti, cc.xy(3, 5));
 
     this.playlistNameLabel = new JLabel(this.textProvider.getString("task.shuffle.editor.property.playlist"));
-    List<Playlist> playlists = this.playlistRegistry.getPlaylists(PlaylistType.ONLINE);
-    Collections.sort(playlists, new PlaylistNameCompator());
-    this.playlistCmb = new JComboBox(playlists.toArray());
+    this.playlistCmb = new PlaylistComboBox(this.playlistRegistry, this.textProvider);
     this.add(this.playlistNameLabel, cc.xy(1, 7));
     this.add(this.playlistCmb, cc.xy(3, 7));
 
@@ -119,13 +112,9 @@ public class PlaylistShuffleTaskPanel extends JPanel implements ScheduledTaskEdi
     if (task.getTask() instanceof PlaylistShuffleTask) {
       PlaylistShuffleTask shuffleTask = (PlaylistShuffleTask) task.getTask();
       this.taskNameTf.setText(shuffleTask.getName());
+      this.playlistCmb.showPlaylist(shuffleTask.getPlaylistName());
       if (shuffleTask.getPlaylistName() != null) {
         singlePlaylist.setValue(true);
-        for (Playlist pl : this.playlistRegistry.getPlaylists(PlaylistType.ONLINE)) {
-          if (pl.getName().equals(shuffleTask.getPlaylistName())) {
-            playlistCmb.setSelectedItem(pl);
-          }
-        }
       } else {
         singlePlaylist.setValue(false);
         this.hourSpinner.setValue(shuffleTask.getHours());
@@ -138,12 +127,20 @@ public class PlaylistShuffleTaskPanel extends JPanel implements ScheduledTaskEdi
   }
 
   @Override
+  public String getValidationError() {
+    if (this.singlePlaylist.getValue().equals(Boolean.TRUE) && this.playlistCmb.getSelectedItem() == null) {
+      return this.textProvider.getString("tasks.editor.action.save.msg.no_playlist");
+    }
+    return null;
+  }
+
+  @Override
   public void updateTask(ScheduledTask task) {
     if (task.getTask() instanceof PlaylistShuffleTask) {
       PlaylistShuffleTask shuffleTask = (PlaylistShuffleTask) task.getTask();
       shuffleTask.setName(StringUtils.trimToNull(this.taskNameTf.getText()));
       if (singlePlaylist.getValue().equals(Boolean.TRUE)) {
-        shuffleTask.setPlaylistName(((Playlist) playlistCmb.getSelectedItem()).getName());
+        shuffleTask.setPlaylistName(playlistCmb.getSelectedPlaylistName());
         shuffleTask.setHours(0);
       } else {
         shuffleTask.setPlaylistName(null);

@@ -4,8 +4,6 @@
 package de.stationadmin.gui.tasks.editor;
 
 import java.awt.Component;
-import java.util.Collections;
-import java.util.List;
 
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JComboBox;
@@ -21,10 +19,7 @@ import org.apache.commons.lang.StringUtils;
 import com.jgoodies.forms.layout.CellConstraints;
 import com.jgoodies.forms.layout.FormLayout;
 
-import de.stationadmin.base.playlist.Playlist;
-import de.stationadmin.base.playlist.PlaylistNameCompator;
 import de.stationadmin.base.playlist.PlaylistRegistry;
-import de.stationadmin.base.playlist.Playlist.PlaylistType;
 import de.stationadmin.base.schedule.PlaylistExchangeTask;
 import de.stationadmin.base.schedule.Schedule.Weekday;
 import de.stationadmin.base.tasks.ScheduledTask;
@@ -45,7 +40,7 @@ public class PlaylistExchangeTaskPanel extends JPanel implements ScheduledTaskEd
 
   private JTextField taskNameTf;
   private JSpinner hourSpinner;
-  private JComboBox playlistCmb;
+  private PlaylistComboBox playlistCmb;
   private JComboBox weekdayCmb;
 
   public PlaylistExchangeTaskPanel(PlaylistRegistry playlistRegistry, TextProvider textProvider) {
@@ -87,9 +82,7 @@ public class PlaylistExchangeTaskPanel extends JPanel implements ScheduledTaskEd
     this.add(this.hourSpinner, cc.xy(3, 5, CellConstraints.LEFT, CellConstraints.CENTER));
 
     JLabel playlistNameLabel = new JLabel(this.textProvider.getString("task.schedule.playlist.editor.property.playlist"));
-    List<Playlist> playlists = this.playlistRegistry.getPlaylists(PlaylistType.ONLINE);
-    Collections.sort(playlists, new PlaylistNameCompator());
-    this.playlistCmb = new JComboBox(playlists.toArray());
+    this.playlistCmb = new PlaylistComboBox(this.playlistRegistry, this.textProvider);
     this.add(playlistNameLabel, cc.xy(1, 7));
     this.add(this.playlistCmb, cc.xy(3, 7));
 
@@ -102,13 +95,17 @@ public class PlaylistExchangeTaskPanel extends JPanel implements ScheduledTaskEd
       this.taskNameTf.setText(exchangeTask.getName());
       this.hourSpinner.setValue(exchangeTask.getHour());
       this.weekdayCmb.setSelectedItem(exchangeTask.getWeekday());
-      for (Playlist pl : this.playlistRegistry.getPlaylists(PlaylistType.ONLINE)) {
-        if (pl.getName().equals(exchangeTask.getPlaylistName())) {
-          playlistCmb.setSelectedItem(pl);
-        }
-      }
+      this.playlistCmb.showPlaylist(exchangeTask.getPlaylistName());
     }
 
+  }
+
+  @Override
+  public String getValidationError() {
+    if (this.playlistCmb.getSelectedItem() == null) {
+      return this.textProvider.getString("tasks.editor.action.save.msg.no_playlist");
+    }
+    return null;
   }
 
   @Override
@@ -118,7 +115,7 @@ public class PlaylistExchangeTaskPanel extends JPanel implements ScheduledTaskEd
       exchangeTask.setName(StringUtils.trimToNull(this.taskNameTf.getText()));
       exchangeTask.setHour((Integer) this.hourSpinner.getValue());
       exchangeTask.setWeekday((Weekday) this.weekdayCmb.getSelectedItem());
-      exchangeTask.setPlaylistName(((Playlist) this.playlistCmb.getSelectedItem()).getName());
+      exchangeTask.setPlaylistName(this.playlistCmb.getSelectedPlaylistName());
     }
 
   }
