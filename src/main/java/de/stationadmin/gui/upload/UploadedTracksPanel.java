@@ -199,13 +199,26 @@ public class UploadedTracksPanel extends JPanel {
     this.add(new JScrollPane(table), cc.xywh(1, 1, 5, 1));
 
     {
-      List<Playlist> playlists = this.ctx.getAdminClient().getPlaylistService().getPlaylistRegistry().getPlaylists(PlaylistType.ONLINE);
-      Collections.sort(playlists, new PlaylistNameCompator());
-      List<Object> items = new ArrayList<Object>();
-      items.add(null);
-      items.addAll(playlists);
-      items.add(new Option("multiplaylist", ctx.getTextProvider().getString("action.distributeTitles")));
-      SelectionInList<Object> playlistSelection = new SelectionInList<Object>(items, targetPlaylist);
+      final SelectionInList<Object> playlistSelection = new SelectionInList<Object>(this.getTargetPlaylistItems(), targetPlaylist);
+      this.ctx.getAdminClient().getPlaylistService().getPlaylistRegistry().addPropertyChangeListener("numPlaylists", new PropertyChangeListener() {
+
+        @Override
+        public void propertyChange(PropertyChangeEvent evt) {
+          // the registry may fire from a background thread
+          SwingUtilities.invokeLater(new Runnable() {
+
+            @Override
+            public void run() {
+              List<Object> items = getTargetPlaylistItems();
+              // a reload replaces the playlist objects, so switch to the current
+              // instance - or clear the selection if the playlist is gone
+              int index = items.indexOf(targetPlaylist.getValue());
+              targetPlaylist.setValue(index > -1 ? items.get(index) : null);
+              playlistSelection.setList(items);
+            }
+          });
+        }
+      });
       JComboBox cmb = BasicComponentFactory.createComboBox(playlistSelection);
 
       SelectionInList<Boolean> insertModeSelection = new SelectionInList<Boolean>(new Boolean[] { Boolean.FALSE, Boolean.TRUE }, this.playlistAppend);
@@ -243,14 +256,20 @@ public class UploadedTracksPanel extends JPanel {
     }
 
     {
-      List<StaticTag> tags = this.ctx.getAdminClient().getTagManager().getStaticTags();
-      List<String> names = new ArrayList<String>();
-      for (StaticTag tag : tags) {
-        names.add(tag.getName());
-      }
-      Collections.sort(names);
-      names.add(0, null);
-      SelectionInList<String> tagSelection = new SelectionInList<String>(names, this.targetTag);
+      final SelectionInList<String> tagSelection = new SelectionInList<String>(this.getTargetTagNames(), this.targetTag);
+      // the upload window is reused, so keep the list in sync with later tag changes
+      this.ctx.getAdminClient().getTagManager().addPropertyChangeListener("tags", new PropertyChangeListener() {
+
+        @Override
+        public void propertyChange(PropertyChangeEvent evt) {
+          List<String> names = getTargetTagNames();
+          if (!names.contains(targetTag.getValue())) {
+            // selected tag was deleted or renamed - saving would create it again
+            targetTag.setValue(null);
+          }
+          tagSelection.setList(names);
+        }
+      });
       JPanel p = new JPanel(new FlowLayout(FlowLayout.LEADING));
       JComboBox cmb = BasicComponentFactory.createComboBox(tagSelection);
       p.add(cmb);
@@ -265,6 +284,34 @@ public class UploadedTracksPanel extends JPanel {
       this.add(saveBtn, cc.xy(5, 5, CellConstraints.RIGHT, CellConstraints.CENTER));
     }
 
+  }
+
+  /**
+   * Gets the entries of the target playlist selection: an empty entry, all
+   * online playlists and the option to distribute the tracks
+   */
+  private List<Object> getTargetPlaylistItems() {
+    List<Playlist> playlists = this.ctx.getAdminClient().getPlaylistService().getPlaylistRegistry().getPlaylists(PlaylistType.ONLINE);
+    Collections.sort(playlists, new PlaylistNameCompator());
+    List<Object> items = new ArrayList<Object>();
+    items.add(null);
+    items.addAll(playlists);
+    items.add(new Option("multiplaylist", this.ctx.getTextProvider().getString("action.distributeTitles")));
+    return items;
+  }
+
+  /**
+   * Gets the entries of the target tag selection: an empty entry followed by
+   * the names of all static tags
+   */
+  private List<String> getTargetTagNames() {
+    List<String> names = new ArrayList<String>();
+    for (StaticTag tag : this.ctx.getAdminClient().getTagManager().getStaticTags()) {
+      names.add(tag.getName());
+    }
+    Collections.sort(names);
+    names.add(0, null);
+    return names;
   }
 
   public class TypeRenderer extends DefaultTableCellRenderer {
